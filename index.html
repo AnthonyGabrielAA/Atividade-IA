@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Atividade IA - Teachable Machine</title>
+    <style>
+        body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; transition: background-color 0.5s; }
+        #webcam-container { margin-top: 20px; border: 5px solid #fff; border-radius: 10px; }
+        #status { font-size: 24px; font-weight: bold; margin-top: 20px; padding: 10px 20px; background: rgba(255,255,255,0.8); border-radius: 5px;}
+    </style>
+</head>
+<body>
+    <h1>Detector de Presença</h1>
+    <button type="button" onclick="init()">Começar Câmera</button>
+    <div id="webcam-container"></div>
+    <div id="status">Aguardando início...</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <script type="text/javascript">
+        // --- COLE SEU LINK AQUI ---
+        const URL = "https://teachablemachine.withgoogle.com/models/I2UVjRIz1/"; 
+        // ---------------------------
+
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            const flip = true; 
+            webcam = new tmImage.Webcam(200, 200, flip); 
+            await webcam.setup(); 
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+        }
+
+        async function loop() {
+            webcam.update(); 
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            
+            // LÓGICA DE DECISÃO (Requisito da tarefa)
+            // prediction[0] é a primeira classe (ex: "Eu")
+            // prediction[1] é a segunda classe (ex: "Fundo")
+            
+            let statusDiv = document.getElementById("status");
+            
+            if (prediction[0].probability > 0.85) {
+                document.body.style.backgroundColor = "#4CAF50"; // Verde
+                statusDiv.innerText = "Decisão: ACESSO PERMITIDO (Classe 1 detectada)";
+            } else if (prediction[1].probability > 0.85) {
+                document.body.style.backgroundColor = "#bdc3c7"; // Cinza
+                statusDiv.innerText = "Decisão: AGUARDANDO... (Classe 2 detectada)";
+            }
+        }
+    </script>
+</body>
+</html>
